@@ -1,0 +1,10 @@
+# Valeurs fixes : les tests ne dépendent pas du .env de la machine.
+app:
+  admin:
+    email: ""
+    password: ""
+  demo-data: false
+  jwt:
+    secret: secret-reserve-aux-tests-automatises-0123456789
+    expiration: 1h
+  low-stock-threshold: 5
