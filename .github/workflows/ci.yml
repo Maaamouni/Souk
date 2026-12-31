@@ -10,7 +10,7 @@ permissions:
 # Un nouveau push annule la vérification précédente de la même branche.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: {{github.ref != 'refs/heads/main' }}
 
 jobs:
   detect:
@@ -84,13 +84,42 @@ jobs:
       - run: npx ng test --watch=false
       - run: npx ng build
 
-  docker:
-    name: Images Docker
+  deploy:
+    name: Deploiement
     needs: [backend, frontend]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE: europe-west1-docker.pkg.dev/ecom-519414/souk/backend:${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
-      - run: docker build backend
-      - run: docker build frontend
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Construire le frontend
+        working-directory: frontend
+        run: npm ci && npx ng build
+      - name: Construire l'image du backend
+        run: docker build -t "$IMAGE" backend
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/84800137657/locations/global/workloadIdentityPools/github/providers/souk
+          service_account: github-deploy@ecom-519414.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Envoyer l'image
+        run: |
+          gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet
+          docker push "$IMAGE"
+      - name: Déployer le backend
+        run: gcloud run services update souk-api --image="$IMAGE" --region=europe-west1 --project=ecom-519414
+      - name: Déployer le frontend
+        run: npx --yes firebase-tools@16 deploy --only hosting --project ecom-519414 --non-interactive
+      - name: Vérifier le site
+        run: curl --fail --retry 5 --retry-all-errors --max-time 60 https://ecom-519414.web.app/api/products
