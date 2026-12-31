@@ -1,0 +1,51 @@
+/* Toutes les valeurs visuelles du site. Changer une couleur ici la change partout. */
+html {
+  color-scheme: light;
+
+  --ink: #17163a;
+  --ink-soft: #5c5b78;
+  --line: #dedee8;
+  --surface: #ffffff;
+  --ground: #f5f5fa;
+  --accent: #4a3dcf; /* bleu Majorelle */
+  --accent-soft: #e9e7fb;
+
+  --wait-bg: #fdeecb;
+  --wait-ink: #6b4700;
+  --done-bg: #d5eee1;
+  --done-ink: #135437;
+  --off-bg: #e6e6ec;
+  --off-ink: #4d4c61;
+  --danger: #b3261e;
+
+  --font-title: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-body: 'Instrument Sans Variable', system-ui, sans-serif;
+
+  --radius: 10px;
+  --gap: 24px;
+  --page: 1180px;
+
+  /* Angular Material reprend les mêmes couleurs et polices. */
+  --mat-sys-primary: var(--accent);
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-secondary-container: var(--accent-soft);
+  --mat-sys-on-secondary-container: var(--ink);
+  --mat-sys-on-surface: var(--ink);
+  --mat-sys-on-surface-variant: var(--ink-soft);
+  --mat-sys-surface: var(--surface);
+  --mat-sys-surface-container: var(--surface);
+  --mat-sys-surface-container-high: var(--surface);
+  --mat-sys-outline: #8c8ba3;
+  --mat-sys-error: var(--danger);
+  --mat-sys-body-large-font: var(--font-body);
+  --mat-sys-body-medium-font: var(--font-body);
+  --mat-sys-body-small-font: var(--font-body);
+  --mat-sys-label-large-font: var(--font-body);
+  --mat-sys-label-large-size: 1rem;
+  --mat-sys-headline-small-font: var(--font-title);
+  --mat-button-filled-container-shape: var(--radius);
+  --mat-button-outlined-container-shape: var(--radius);
+  --mat-button-text-container-shape: var(--radius);
+  --mat-button-filled-container-height: 48px;
+  --mat-dialog-container-shape: 14px;
+}
