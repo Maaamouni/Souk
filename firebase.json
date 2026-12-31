@@ -1,0 +1,11 @@
+{ 
+  "hosting": 
+  {
+    "public": "frontend/dist/frontend/browser",
+    "rewrites": [
+    { "source": "/api/**", 
+        "run": { "serviceId": "souk-api", "region": "europe-west1" } },
+    { "source": "**", "destination": "/index.html" } 
+    ] 
+  }
+}
