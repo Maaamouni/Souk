@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch: # bouton « Run workflow » dans l'onglet Actions
+
+permissions:
+  contents: read
+
+# Un nouveau push annule la vérification précédente de la même branche.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    name: Que contient la branche ?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.files.outputs.backend }}
+      frontend: ${{ steps.files.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: files
+        run: |
+          [ -f backend/pom.xml ] && backend=true || backend=false
+          [ -f frontend/package.json ] && frontend=true || frontend=false
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "Backend : $backend, frontend : $frontend" >> "$GITHUB_STEP_SUMMARY"
+
+  backend:
+    name: Backend, tests ${{ matrix.name }}
+    needs: detect
+    if: needs.detect.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: unitaires
+            goals: test
+          # Testcontainers lance un vrai PostgreSQL avec le Docker de la machine GitHub.
+          - name: intégration
+            goals: test-compile failsafe:integration-test failsafe:verify
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: mvn -B ${{ matrix.goals }}
+      - name: Garder les rapports en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-${{ matrix.name }}
+          path: backend/target/*-reports
+          retention-days: 7
+
+  frontend:
+    name: Frontend, tests et build
+    needs: detect
+    if: needs.detect.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npx ng build
+
+  docker:
+    name: Images Docker
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build backend
+      - run: docker build frontend
